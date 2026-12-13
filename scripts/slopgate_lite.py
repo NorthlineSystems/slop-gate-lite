@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Slop Gate Lite - free pre-merge check for AI-written diffs.
 
-Northline Systems · MIT License · https://payhip.com/b/D7KlX (Pro version)
+Northline Systems · Free Sampler License · https://payhip.com/b/D7KlX (Pro version)
 Python 3.8+ standard library only. Offline and read-only: it never edits,
 stages, commits, installs or uploads anything. Same input -> same report.
 

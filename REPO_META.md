@@ -10,7 +10,7 @@ Status: staged locally. Nothing pushed, no account created. Push the contents of
 | Description / About (187 chars, ≤ 350) | Free offline pre-merge check for AI-written diffs: hallucinated imports (slopsquatting), debug leftovers, truncation slop and oversized diffs. Claude Code, Cursor, Codex. One Python file. |
 | Website | https://payhip.com/b/D7KlX |
 | Topics (14, GitHub allows up to 20) | `ai-code-review` `claude-code` `cursor` `codex` `slopsquatting` `pre-commit` `git-diff` `code-quality` `static-analysis` `ai-coding` `vibe-coding` `python` `github-actions` `agent-skills` |
-| License | MIT (Lite code only; the Pro version is not in this repo) |
+| License | Northline Systems Free Sampler License v1.0 (not open source; Pro version is not in this repo) |
 | Issues | On (templates in `.github/ISSUE_TEMPLATE/`, blank issues off, link to Pro) |
 | Discussions | Off at launch |
 | CI | `.github/workflows/tests.yml` runs the tests on Python 3.8 and 3.12 |
