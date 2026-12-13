@@ -1,0 +1,93 @@
+# Slop Gate Lite: catch hallucinated imports and AI slop in your git diff
+
+**Free, offline pre-merge check for code written by Claude Code, Cursor, Codex and other AI coding agents.** One Python file, standard library only, read-only. It reads your git diff and blocks the four most common kinds of AI slop before they reach main.
+
+![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-1F5BFF.svg) ![License: MIT](https://img.shields.io/badge/License-MIT-1F5BFF.svg) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-1F5BFF.svg) ![Network: none](https://img.shields.io/badge/network-none-1F5BFF.svg)
+
+## What it checks
+
+| ID | Finds | Level |
+|---|---|---|
+| SG01 | **Hallucinated / undeclared imports**: packages that are not in package.json, requirements.txt or pyproject (slopsquatting risk) | FAIL |
+| SG02 | **Debug leftovers**: `debugger`, `breakpoint()`, `pdb` (FAIL), `console.log`, `print()` (WARN) | FAIL / WARN |
+| SG03 | **Truncation slop**: `// ... rest of the code unchanged` (the agent silently deleted your code), new TODOs, stubs | FAIL / WARN |
+| SG05 | **Oversized diffs**: more changed lines or files than a human can review | WARN / FAIL |
+
+Exit code 1 on FAIL, so it works as a pre-commit hook or a CI step.
+
+## Quick start (30 seconds)
+
+```bash
+git clone https://github.com/OWNER/slop-gate-lite.git
+cd your-project
+python3 /path/to/slop-gate-lite/scripts/slopgate_lite.py .            # working tree vs HEAD
+python3 /path/to/slop-gate-lite/scripts/slopgate_lite.py . --staged   # staged changes only
+python3 /path/to/slop-gate-lite/scripts/slopgate_lite.py . --base main
+git diff main | python3 /path/to/slop-gate-lite/scripts/slopgate_lite.py . --diff -
+```
+
+No install, no dependencies, no account. Tell your agent: *"Before every commit, run slopgate_lite.py on the staged changes and fix every FAIL."*
+
+**Pre-commit hook:**
+```bash
+printf '#!/bin/sh\npython3 /path/to/slop-gate-lite/scripts/slopgate_lite.py . --staged\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+```
+
+## Example output (bundled demo)
+
+`python3 scripts/slopgate_lite.py demo/repo --diff demo/demo.diff`
+
+```text
+Slop Gate Lite 1.0.0 - diff file demo.diff
+Verdict: FAIL  (gate: BLOCK)   files: 4   +23 / -13 lines   FAIL 4 · WARN 2 · INFO 0
+
+[FAIL] SG01 Hallucinated / undeclared imports - 2 finding(s)
+    FAIL scripts/report.py:3  Import 'pandas' is not in the stdlib, not a local module and not declared in any Python manifest
+         > import pandas as pd
+    FAIL src/billing/invoice.ts:3  Package 'stripe-money-helpers' is imported but not declared in any package.json
+         > import { roundHalfEven } from "stripe-money-helpers";
+[FAIL] SG02 Debug leftovers - 2 finding(s)
+    FAIL scripts/report.py:7  Debugger breakpoint left in code
+    WARN src/billing/invoice.ts:6  console debug output
+[FAIL] SG03 Placeholder & truncation slop - 2 finding(s)
+    FAIL src/billing/invoice.ts:10  Truncation comment - the AI replaced real code with a placeholder
+         > // ... rest of the code unchanged
+    WARN src/billing/invoice.ts:13  New TODO/FIXME
+[PASS] SG05 Diff size
+```
+
+The same demo diff also contains scope creep, an `as any`, an empty `catch {}`, commented-out code, an unused function, a `.only` and a tautological test. Lite does not look for those. Pro does.
+
+## Lite vs Pro
+
+| | Lite (this repo, free) | [Slop Gate Pro](https://payhip.com/b/D7KlX) |
+|---|:---:|:---:|
+| SG01 hallucinated imports, SG02 debug leftovers, SG03 truncation slop, SG05 diff size | ✅ | ✅ |
+| SG04 scope guard: block files outside the task (`--scope`, `--forbid`) | | ✅ |
+| SG06 code changed without a test change | | ✅ |
+| SG07 silenced checks: `@ts-ignore`, `as any`, `noqa`, strict mode switched off | | ✅ |
+| SG08 swallowed errors: empty `catch {}`, `except: pass` | | ✅ |
+| SG09 commented-out code, SG10 unused new functions | | ✅ |
+| SG11 risky files: `.env`, lockfile without manifest, CI, migrations, deletions | | ✅ |
+| SG12 test sabotage: deleted tests, `.only`, `expect(true).toBe(true)`, removed assertions | | ✅ |
+| Markdown report for PR comments, JSON output, `--strict` mode | | ✅ |
+| `.slopgate.json` project config (scope, ignore, limits, disabled checks) | | ✅ |
+| Ready-made pre-commit hook, GitHub Action, agent skill (Claude Code, Codex, Cursor) | | ✅ |
+
+**[Get Slop Gate Pro on Payhip →](https://payhip.com/b/D7KlX)** · [Product page](https://northlinesystems.pages.dev/slop-gate?utm_source=github&utm_medium=readme&utm_campaign=slop-gate-lite)
+
+## How it works
+
+Slop Gate Lite parses the unified diff (from git or a file), reads your manifests (package.json, requirements*.txt, pyproject.toml, Pipfile, setup.cfg) and checks only the **added** lines. It knows the Python standard library, Node built-ins, local modules and tsconfig path aliases, so `import os` or `@/lib/money` do not trigger SG01.
+
+It is a heuristic, pattern-based check. It can miss things and it can flag something that is fine. Read the findings before you act on them.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## License
+
+MIT for this Lite version, see [LICENSE](LICENSE). Slop Gate Pro is a separate, paid product by Northline Systems. Questions: northlinesystems@proton.me

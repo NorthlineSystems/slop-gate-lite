@@ -1,0 +1,15 @@
+name: Check request
+description: Suggest a new check or an improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should it catch?
+      description: Ideally a real example of what your AI agent produced (secrets removed).
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How would you detect it?

@@ -1,0 +1,38 @@
+name: Bug report
+description: Something crashed or a check gave a wrong result
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please remove secrets, tokens and private code before you paste anything.
+  - type: input
+    id: version
+    attributes:
+      label: Tool version and Python version
+      placeholder: "e.g. 1.0.0 on Python 3.12, macOS"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - Crash / error message
+        - False positive (flagged something that is fine)
+        - False negative (missed something it should catch)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Command and minimal input to reproduce
+      description: The exact command and the smallest file or snippet that shows the problem.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
