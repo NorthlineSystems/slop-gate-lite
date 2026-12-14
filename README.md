@@ -2,7 +2,7 @@
 
 **Free, offline pre-merge check for code written by Claude Code, Cursor, Codex and other AI coding agents.** One Python file, standard library only, read-only. It reads your git diff and blocks the four most common kinds of AI slop before they reach main.
 
-![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-1F5BFF.svg) ![License: Free Sampler](https://img.shields.io/badge/License-Free%20Sampler-1F5BFF.svg) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-1F5BFF.svg) ![Network: none](https://img.shields.io/badge/network-none-1F5BFF.svg)
+[![tests](https://github.com/NorthlineSystems/slop-gate-lite/actions/workflows/tests.yml/badge.svg)](https://github.com/NorthlineSystems/slop-gate-lite/actions/workflows/tests.yml) ![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-1F5BFF.svg) ![License: Free Sampler](https://img.shields.io/badge/License-Free%20Sampler-1F5BFF.svg) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-1F5BFF.svg) ![Network: none](https://img.shields.io/badge/network-none-1F5BFF.svg)
 
 ## What it checks
 
@@ -46,14 +46,23 @@ Verdict: FAIL  (gate: BLOCK)   files: 4   +23 / -13 lines   FAIL 4 · WARN 2 · 
          > import pandas as pd
     FAIL src/billing/invoice.ts:3  Package 'stripe-money-helpers' is imported but not declared in any package.json
          > import { roundHalfEven } from "stripe-money-helpers";
+    fix: Install and declare the package (package.json / requirements) or replace it with a real one. Verify the name on the registry before installing - AI models invent package names (slopsquatting).
 [FAIL] SG02 Debug leftovers - 2 finding(s)
     FAIL scripts/report.py:7  Debugger breakpoint left in code
+         > breakpoint()
     WARN src/billing/invoice.ts:6  console debug output
+         > console.log("items", items);
+    fix: Remove the debug statement or replace it with the project's logger.
 [FAIL] SG03 Placeholder & truncation slop - 2 finding(s)
     FAIL src/billing/invoice.ts:10  Truncation comment - the AI replaced real code with a placeholder
          > // ... rest of the code unchanged
     WARN src/billing/invoice.ts:13  New TODO/FIXME
+         > // TODO: handle currencies
+    fix: Ask the agent for the complete code. Never merge comments like '... rest of the code' - they silently delete the original code.
 [PASS] SG05 Diff size
+
+Not checked by Lite (Slop Gate Pro): SG04, SG06, SG07, SG08, SG09, SG10, SG11, SG12
+Pro version: https://payhip.com/b/D7KlX
 ```
 
 The same demo diff also contains scope creep, an `as any`, an empty `catch {}`, commented-out code, an unused function, a `.only` and a tautological test. Lite does not look for those. Pro does.
@@ -74,7 +83,7 @@ The same demo diff also contains scope creep, an `as any`, an empty `catch {}`, 
 | `.slopgate.json` project config (scope, ignore, limits, disabled checks) | | ✅ |
 | Ready-made pre-commit hook, GitHub Action, agent skill (Claude Code, Codex, Cursor) | | ✅ |
 
-**[Get Slop Gate Pro on Payhip →](https://payhip.com/b/D7KlX)** · [Product page](https://northlinesystems.pages.dev/slop-gate?utm_source=github&utm_medium=readme&utm_campaign=slop-gate-lite)
+**[Pro version on the website →](https://northlinesystems.pages.dev/slop-gate?utm_source=github&utm_medium=readme&utm_campaign=slop-gate-lite)** · [Buy Pro on Payhip](https://payhip.com/b/D7KlX) · [Try the 4 Lite checks in the browser demo](https://northlinesystems.pages.dev/slop-gate-demo?utm_source=github&utm_medium=readme&utm_campaign=slop-gate-lite)
 
 ## How it works
 
@@ -90,4 +99,4 @@ python3 -m unittest discover -s tests -v
 
 ## License
 
-Free to use, modify and share (Northline Systems Free Sampler License, see [LICENSE](LICENSE)); not for resale. Slop Gate Pro is a separate, paid product by Northline Systems. Questions: northlinesystems@proton.me
+Free to use, modify and share (Northline Systems Free Sampler License v1.0, see [LICENSE](LICENSE)); not for resale. Slop Gate Pro is a separate, paid product by Northline Systems. Questions: northlinesystems@proton.me
