@@ -18,7 +18,7 @@ Status: staged locally. Nothing pushed, no account created. Push the contents of
 ## Before pushing
 
 - [ ] GitHub account/org "Northline Systems" exists (needs owner OK; alias 4wvd26hr+northline@mail.grokbot.com).
-- [ ] Replace `OWNER` in README.md with the account name.
+- [ ] Replace `NorthlineSystems` in README.md with the account name.
 - [ ] Add description, website and topics above under About (keywords in name + About matter most for GitHub search).
 - [ ] Optional: social preview image 1280x640 under Settings → Social preview.
 - [ ] Optional later: tag a v1.0.0 release.

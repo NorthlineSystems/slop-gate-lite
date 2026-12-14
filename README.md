@@ -18,7 +18,7 @@ Exit code 1 on FAIL, so it works as a pre-commit hook or a CI step.
 ## Quick start (30 seconds)
 
 ```bash
-git clone https://github.com/OWNER/slop-gate-lite.git
+git clone https://github.com/NorthlineSystems/slop-gate-lite.git
 cd your-project
 python3 /path/to/slop-gate-lite/scripts/slopgate_lite.py .            # working tree vs HEAD
 python3 /path/to/slop-gate-lite/scripts/slopgate_lite.py . --staged   # staged changes only
