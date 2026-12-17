@@ -85,6 +85,40 @@ class Lite(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("FAIL 4", r.stdout)
 
+    def test_no_findings_is_not_a_merge_approval(self):
+        code, out = self.run_lite(make_diff("app/report.py", ["import os", "import requests"]))
+        self.assertEqual(code, 0)
+        self.assertIn("Result: No findings in 4 completed Lite checks.", out)
+        self.assertNotIn("gate: MERGE", out)
+        self.assertNotIn("Verdict: PASS", out)
+        self.assertIn("Lite does not check test changes", out)
+        self.assertIn("This is not a merge approval", out)
+
+    def test_removed_assertion_reports_test_changes_not_checked(self):
+        diff = ("diff --git a/src/invoice.test.js b/src/invoice.test.js\n--- a/src/invoice.test.js\n"
+                "+++ b/src/invoice.test.js\n@@ -1,2 +1 @@\n-  assert.equal(total(items), 100);\n")
+        code, out = self.run_lite(diff)
+        self.assertEqual(code, 0)
+        self.assertIn("No findings in", out)
+        self.assertIn("Test changes were not checked (src/invoice.test.js)", out)
+
+    def test_skipped_checks_are_counted(self):
+        code, out = self.run_lite(make_diff("README.md", ["hello"]))
+        self.assertEqual(code, 0)
+        self.assertIn("2 checks skipped", out)
+        self.assertIn("[SKIP] SG02", out)
+
+    def test_empty_diff_is_nothing_to_check(self):
+        code, out = self.run_lite("")
+        self.assertEqual(code, 3)
+        self.assertIn("Nothing to check", out)
+        self.assertNotIn("MERGE", out)
+
+    def test_fail_summary_and_exit_code(self):
+        code, out = self.run_lite(make_diff("src/a.js", ["debugger;"]))
+        self.assertEqual(code, 1)
+        self.assertIn("Result: 1 problem to fix in 4 completed Lite checks.", out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,11 @@ SG03 placeholder / truncation slop, SG05 diff size.
 Usage:
   python3 slopgate_lite.py [REPO] [--diff FILE|-] [--base REF] [--staged]
                            [--max-lines N] [--max-files N]
-Exit codes: 0 = PASS/WARN, 1 = FAIL, 2 = usage error.
+Exit codes: 0 = no FAIL findings, 1 = at least one FAIL, 2 = usage error,
+3 = nothing to check (no changed lines in the diff).
+
+The summary never gives a merge approval. When no check reports a finding it
+says "No findings in N completed Lite checks" and lists skipped checks.
 """
 import argparse
 import json
@@ -21,7 +25,7 @@ import re
 import subprocess
 import sys
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 TOOL = "Slop Gate Lite"
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", "dist", "build", ".next", ".nuxt",
@@ -505,6 +509,10 @@ def analyse(repo, files, cfg):
     if len(files) > mf:
         F["SG05"].append(finding("SG05", "WARN", None, None, "%d files changed (limit %d)" % (len(files), mf)))
 
+    lint_ext = PY_EXT | JS_EXT
+    if not any(ext(f["path"]) in lint_ext for f in files):
+        skipped["SG02"] = "no Python or JavaScript/TypeScript file in the change"
+        skipped["SG03"] = "no Python or JavaScript/TypeScript file in the change"
     if not (py_found or js_found):
         skipped["SG01"] = "no package.json or Python manifest found"
     elif not py_found and any(ext(f["path"]) in PY_EXT for f in files):
@@ -529,8 +537,16 @@ def build_report(repo, source, files, cfg):
         checks.append({"id": cid, "title": title, "status": status, "note": "", "fix": FIX[cid], "findings": fs})
     verdict = "FAIL" if counts["FAIL"] else "WARN" if counts["WARN"] else "PASS"
     gate = {"FAIL": "BLOCK", "WARN": "REVIEW", "PASS": "MERGE"}[verdict]
+    status = {k: sum(1 for c in checks if c["status"] == k) for k in ("PASS", "WARN", "FAIL", "SKIP")}
+    completed = status["PASS"] + status["WARN"] + status["FAIL"]
+    nothing = stats["files"] == 0 or (stats["added"] + stats["removed"] == 0)
+    test_files = [f["path"] for f in files if is_test(f["path"])]
+    summary = dict(stats, fail=counts["FAIL"], warn=counts["WARN"], info=counts["INFO"],
+                   checks_completed=completed, checks_skipped=status["SKIP"],
+                   checks_passed=status["PASS"], checks_warned=status["WARN"], checks_failed=status["FAIL"],
+                   nothing_to_check=nothing, test_files_changed=test_files)
     return {"tool": TOOL, "version": VERSION, "source": source, "verdict": verdict, "gate": gate,
-            "summary": dict(stats, fail=counts["FAIL"], warn=counts["WARN"], info=counts["INFO"]), "checks": checks}
+            "summary": summary, "checks": checks}
 
 
 def loc(x):
@@ -539,11 +555,39 @@ def loc(x):
     return x["file"] + (":%d" % x["line"] if x["line"] else "")
 
 
+def plural(n, word):
+    return "%d %s%s" % (n, word, "" if n == 1 else "s")
+
+
+def headline(r):
+    """Honest one-line result, same wording as the browser demo. Never a merge approval."""
+    s = r["summary"]
+    if s["nothing_to_check"]:
+        return "Nothing to check: no changed lines found in the diff."
+    done = plural(s["checks_completed"], "completed Lite check")
+    if s["fail"]:
+        h = "%s to fix%s in %s." % (plural(s["fail"], "problem"), (" and " + plural(s["warn"], "warning")) if s["warn"] else "", done)
+    elif s["warn"]:
+        h = "No hard failures. %s to review in %s." % (plural(s["warn"], "warning"), done)
+    elif s["checks_completed"]:
+        h = "No findings in %s." % done
+    else:
+        h = "No Lite check could run on this input."
+    if s["checks_skipped"]:
+        h += " %s skipped." % plural(s["checks_skipped"], "check")
+    return h
+
+
 def render_text(r, limit=25, pro_hint=True):
     s = r["summary"]
     out = ["%s %s - %s" % (r["tool"], r["version"], r["source"]),
-           "Verdict: %s  (gate: %s)   files: %d   +%d / -%d lines   FAIL %d · WARN %d · INFO %d" % (
-               r["verdict"], r["gate"], s["files"], s["added"], s["removed"], s["fail"], s["warn"], s["info"]), ""]
+           "Result: " + headline(r)]
+    if s["nothing_to_check"]:
+        out.append("Nothing was checked, so there is no result. Pass a diff with changed lines (git diff, --staged or --base).")
+        return "\n".join(out)
+    out += ["Counts: checks PASS %d · WARN %d · FAIL %d · SKIPPED %d · not in Lite %d   findings: FAIL %d · WARN %d · INFO %d   files: %d   +%d / -%d lines" % (
+                s["checks_passed"], s["checks_warned"], s["checks_failed"], s["checks_skipped"], len(PRO_CHECKS),
+                s["fail"], s["warn"], s["info"], s["files"], s["added"], s["removed"]), ""]
     for c in r["checks"]:
         extra = (" - " + c["note"]) if c["note"] else (" - %d finding(s)" % len(c["findings"]) if c["findings"] else "")
         out.append("[%s] %s %s%s" % (c["status"], c["id"], c["title"], extra))
@@ -555,6 +599,13 @@ def render_text(r, limit=25, pro_hint=True):
             out.append("    ... +%d more" % (len(c["findings"]) - limit))
         if c["status"] in ("FAIL", "WARN"):
             out.append("    fix: " + c["fix"])
+    notes = ["%s skipped: %s" % (c["id"], c["note"]) for c in r["checks"] if c["status"] == "SKIP"]
+    if s["test_files_changed"]:
+        notes.append("Test changes were not checked (%s). Lite has no test-sabotage check: removed assertions, .only and always-true assertions are SG12 in Slop Gate Pro." % ", ".join(s["test_files_changed"]))
+    else:
+        notes.append("Lite does not check test changes: removed assertions, .only and always-true assertions are SG12 in Slop Gate Pro.")
+    notes.append("This is not a merge approval. %d checks of Slop Gate Pro did not run: %s." % (len(PRO_CHECKS), ", ".join(cid for cid, _ in PRO_CHECKS)))
+    out += ["", "Notes:"] + ["  - " + n for n in notes]
     if pro_hint:
         out += ["", "Not checked by Lite (Slop Gate Pro): " + ", ".join(cid for cid, _ in PRO_CHECKS),
                 "Pro version: " + PRO_URL]
@@ -589,6 +640,8 @@ def main(argv=None):
         return 2
     report = build_report(repo, source, files, cfg)
     print(render_text(report, pro_hint=not args.no_pro_hint))
+    if report["summary"]["nothing_to_check"]:
+        return 3
     return 1 if report["verdict"] == "FAIL" else 0
 
 

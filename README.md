@@ -15,7 +15,9 @@
 | SG03 | **Truncation slop**: `// ... rest of the code unchanged` (the agent silently deleted your code), new TODOs, stubs | FAIL / WARN |
 | SG05 | **Oversized diffs**: more changed lines or files than a human can review | WARN / FAIL |
 
-Exit code 1 on FAIL, so it works as a pre-commit hook or a CI step.
+Exit codes: 0 = no FAIL findings, 1 = at least one FAIL, 2 = usage error, 3 = nothing to check (no changed lines). Exit code 1 on FAIL lets it work as a pre-commit hook or a CI step.
+
+The summary never gives a merge approval. When nothing is found it says "No findings in N completed Lite checks" and lists skipped checks, and it always notes that Lite does not check test changes.
 
 ## Short example
 
@@ -27,7 +29,8 @@ A change adds an import that is not declared in `package.json`:
 
 ```text
 $ python3 scripts/slopgate_lite.py . --diff change.diff
-Verdict: FAIL  (gate: BLOCK)   files: 1   +6 / -0 lines   FAIL 1 · WARN 0 · INFO 0
+Result: 1 problem to fix in 4 completed Lite checks.
+Counts: checks PASS 3 · WARN 0 · FAIL 1 · SKIPPED 0 · not in Lite 8   findings: FAIL 1 · WARN 0 · INFO 0   files: 1   +6 / -0 lines
 
 [FAIL] SG01 Hallucinated / undeclared imports - 1 finding(s)
     FAIL src/server.js:2  Package 'dayjs' is imported but not declared in any package.json
@@ -35,7 +38,7 @@ Verdict: FAIL  (gate: BLOCK)   files: 1   +6 / -0 lines   FAIL 1 · WARN 0 · IN
 
 An undeclared import is not proof that a package was invented. It can also be a missing install step. Check the name on the registry before you install it.
 
-**What Lite does not check:** test changes (removed assertions, `.only`, `.skip`), files outside the task, silenced type checks and the other Pro checks listed below. On a diff whose only problem is a removed assertion, Lite reports PASS. Read test changes yourself, or use Pro.
+**What Lite does not check:** test changes (removed assertions, `.only`, `.skip`), files outside the task, silenced type checks and the other Pro checks listed below. On a diff whose only problem is a removed assertion, Lite reports "No findings" and notes that test changes were not checked. Read test changes yourself, or use Pro.
 
 ## Quick start (30 seconds)
 
@@ -60,8 +63,9 @@ printf '#!/bin/sh\npython3 /path/to/slop-gate-lite/scripts/slopgate_lite.py . --
 `python3 scripts/slopgate_lite.py demo/repo --diff demo/demo.diff`
 
 ```text
-Slop Gate Lite 1.0.0 - diff file demo.diff
-Verdict: FAIL  (gate: BLOCK)   files: 4   +23 / -13 lines   FAIL 4 · WARN 2 · INFO 0
+Slop Gate Lite 1.0.1 - diff file demo.diff
+Result: 4 problems to fix and 2 warnings in 4 completed Lite checks.
+Counts: checks PASS 1 · WARN 0 · FAIL 3 · SKIPPED 0 · not in Lite 8   findings: FAIL 4 · WARN 2 · INFO 0   files: 4   +23 / -13 lines
 
 [FAIL] SG01 Hallucinated / undeclared imports - 2 finding(s)
     FAIL scripts/report.py:3  Import 'pandas' is not in the stdlib, not a local module and not declared in any Python manifest
@@ -82,6 +86,10 @@ Verdict: FAIL  (gate: BLOCK)   files: 4   +23 / -13 lines   FAIL 4 · WARN 2 · 
          > // TODO: handle currencies
     fix: Ask the agent for the complete code. Never merge comments like '... rest of the code' - they silently delete the original code.
 [PASS] SG05 Diff size
+
+Notes:
+  - Test changes were not checked (src/billing/invoice.test.ts). Lite has no test-sabotage check: removed assertions, .only and always-true assertions are SG12 in Slop Gate Pro.
+  - This is not a merge approval. 8 checks of Slop Gate Pro did not run: SG04, SG06, SG07, SG08, SG09, SG10, SG11, SG12.
 
 Not checked by Lite (Slop Gate Pro): SG04, SG06, SG07, SG08, SG09, SG10, SG11, SG12
 Pro checks: SG04, SG06-SG12 (see Lite vs Pro below)
