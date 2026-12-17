@@ -1,3 +1,5 @@
+![Your AI says DONE. Slop Gate says BLOCK.](assets/banner.png)
+
 # Slop Gate Lite: catch hallucinated imports and AI slop in your git diff
 
 **Free, offline pre-merge check for code written by Claude Code, Cursor, Codex and other AI coding agents.** One Python file, standard library only, read-only. It reads your git diff and blocks the four most common kinds of AI slop before they reach main.
