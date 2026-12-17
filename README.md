@@ -17,6 +17,26 @@
 
 Exit code 1 on FAIL, so it works as a pre-commit hook or a CI step.
 
+## Short example
+
+A change adds an import that is not declared in `package.json`:
+
+```diff
++const dayjs = require('dayjs');
+```
+
+```text
+$ python3 scripts/slopgate_lite.py . --diff change.diff
+Verdict: FAIL  (gate: BLOCK)   files: 1   +6 / -0 lines   FAIL 1 · WARN 0 · INFO 0
+
+[FAIL] SG01 Hallucinated / undeclared imports - 1 finding(s)
+    FAIL src/server.js:2  Package 'dayjs' is imported but not declared in any package.json
+```
+
+An undeclared import is not proof that a package was invented. It can also be a missing install step. Check the name on the registry before you install it.
+
+**What Lite does not check:** test changes (removed assertions, `.only`, `.skip`), files outside the task, silenced type checks and the other Pro checks listed below. On a diff whose only problem is a removed assertion, Lite reports PASS. Read test changes yourself, or use Pro.
+
 ## Quick start (30 seconds)
 
 ```bash
@@ -64,14 +84,14 @@ Verdict: FAIL  (gate: BLOCK)   files: 4   +23 / -13 lines   FAIL 4 · WARN 2 · 
 [PASS] SG05 Diff size
 
 Not checked by Lite (Slop Gate Pro): SG04, SG06, SG07, SG08, SG09, SG10, SG11, SG12
-Pro version: https://payhip.com/b/D7KlX
+Pro checks: SG04, SG06-SG12 (see Lite vs Pro below)
 ```
 
 The same demo diff also contains scope creep, an `as any`, an empty `catch {}`, commented-out code, an unused function, a `.only` and a tautological test. Lite does not look for those. Pro does.
 
 ## Lite vs Pro
 
-| | Lite (this repo, free) | [Slop Gate Pro](https://payhip.com/b/D7KlX) |
+| | Lite (this repo, free) | Slop Gate Pro |
 |---|:---:|:---:|
 | SG01 hallucinated imports, SG02 debug leftovers, SG03 truncation slop, SG05 diff size | ✅ | ✅ |
 | SG04 scope guard: block files outside the task (`--scope`, `--forbid`) | | ✅ |
@@ -85,13 +105,19 @@ The same demo diff also contains scope creep, an `as any`, an empty `catch {}`, 
 | `.slopgate.json` project config (scope, ignore, limits, disabled checks) | | ✅ |
 | Ready-made pre-commit hook, GitHub Action, agent skill (Claude Code, Codex, Cursor) | | ✅ |
 
-**[Pro version on the website →](https://northlinesystems.pages.dev/slop-gate?utm_source=github&utm_medium=readme&utm_campaign=slop-gate-lite)** · [Buy Pro on Payhip](https://payhip.com/b/D7KlX) · [Try the 4 Lite checks in the browser demo](https://northlinesystems.pages.dev/slop-gate-demo?utm_source=github&utm_medium=readme&utm_campaign=slop-gate-lite)
+Pro details and purchase: see the primary link at the end of this README. To try the 4 Lite checks without installing anything, use the browser demo linked from that page.
 
 ## How it works
 
 Slop Gate Lite parses the unified diff (from git or a file), reads your manifests (package.json, requirements*.txt, pyproject.toml, Pipfile, setup.cfg) and checks only the **added** lines. It knows the Python standard library, Node built-ins, local modules and tsconfig path aliases, so `import os` or `@/lib/money` do not trigger SG01.
 
 It is a heuristic, pattern-based check. It can miss things and it can flag something that is fine. Read the findings before you act on them.
+
+## Support
+
+Questions, bug reports or a false positive? Open an issue in this repository, or email northlinesystems@proton.me with the command you ran, the output (secrets masked) and your Python version. Please do not paste private code or credentials into a public issue.
+
+**Primary link: [Slop Gate Pro: all 12 checks, demo and purchase](https://northlinesystems.pages.dev/slop-gate?utm_source=github&utm_medium=readme&utm_campaign=slop-gate-lite)**
 
 ## Tests
 
