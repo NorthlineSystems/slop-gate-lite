@@ -16,15 +16,17 @@ Use this skill after writing or editing code and before committing, opening a pu
 Run against working-tree changes, staged changes, or a base branch:
 
 ```bash
-python3 <path-to-this-repo>/scripts/slopgate_lite.py .
-python3 <path-to-this-repo>/scripts/slopgate_lite.py . --staged
-python3 <path-to-this-repo>/scripts/slopgate_lite.py . --base main
+python3 <skill-dir>/scripts/slopgate_lite.py .
+python3 <skill-dir>/scripts/slopgate_lite.py . --staged
+python3 <skill-dir>/scripts/slopgate_lite.py . --base main
 ```
+
+> `<skill-dir>` is the directory that contains this `SKILL.md` (for example `.claude/skills/slop-gate-lite` after `npx skills add NorthlineSystems/slop-gate-lite`). The script is bundled in `<skill-dir>/scripts/`, so no repository clone is needed. From a full clone, `<path-to-this-repo>/scripts/slopgate_lite.py` works the same.
 
 Or pipe a unified diff directly:
 
 ```bash
-git diff main | python3 <path-to-this-repo>/scripts/slopgate_lite.py . --diff -
+git diff main | python3 <skill-dir>/scripts/slopgate_lite.py . --diff -
 ```
 
 ## Read the result
@@ -41,6 +43,8 @@ Checks:
 - **SG02** Debug leftovers (FAIL/WARN): `debugger`, `breakpoint()`, `pdb` (FAIL); `console.log`, `print()` (WARN).
 - **SG03** Truncation and placeholder slop (FAIL/WARN): comments like `// ... rest of the code unchanged` (FAIL); new `TODO`/`FIXME` or stubs (WARN).
 - **SG05** Oversized diffs (WARN/FAIL): changed lines or files above review limits (`--max-lines`, `--max-files`).
+
+SG01 scope: imports are checked only in Python files and JS/TS-family files. Python imports are verified against `requirements*.txt`/`pyproject.toml` and JS/TS imports against `package.json`; if Python files change without a Python manifest, or JS/TS files change without a `package.json`, SG01 reports an INFO note that those imports were not verified instead of a FAIL. Imports in Go, Ruby, Java, Rust and other languages are not checked, so review those manually.
 
 ## How to fix common findings
 
