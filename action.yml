@@ -1,0 +1,96 @@
+name: "Slop Gate Lite"
+description: "Offline pre-merge check for AI-written diffs: catches hallucinated imports, debug leftovers, truncation placeholders, and oversized diffs."
+author: "Northline Systems"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  repo:
+    description: "Path to the repository root to check."
+    required: false
+    default: "."
+  base:
+    description: "Git ref to compare against (defaults to PR base ref on pull_request events, or HEAD~1 on push)."
+    required: false
+    default: ""
+  diff-file:
+    description: "Optional path to a unified diff file instead of running git diff."
+    required: false
+    default: ""
+  max-lines:
+    description: "Changed-line warning limit (FAIL above 2x)."
+    required: false
+    default: "400"
+  max-files:
+    description: "Changed-file warning limit."
+    required: false
+    default: "15"
+  no-pro-hint:
+    description: "Set to 'true' to hide the Pro checks summary line."
+    required: false
+    default: "false"
+
+outputs:
+  verdict:
+    description: "Gate result: PASS, FAIL, SKIPPED (no changed lines), or ERROR."
+    value: ${{ steps.run-slop-gate.outputs.verdict }}
+  exit-code:
+    description: "Exit code returned by slopgate_lite.py (0 PASS, 1 FAIL, 2 usage error, 3 nothing to check)."
+    value: ${{ steps.run-slop-gate.outputs.exit_code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Slop Gate Lite
+      id: run-slop-gate
+      shell: bash
+      env:
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_DIFF_FILE: ${{ inputs.diff-file }}
+        INPUT_MAX_LINES: ${{ inputs.max-lines }}
+        INPUT_MAX_FILES: ${{ inputs.max-files }}
+        INPUT_NO_PRO_HINT: ${{ inputs.no-pro-hint }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PR_BASE_REF: ${{ github.base_ref }}
+        PUSH_BEFORE_SHA: ${{ github.event.before }}
+      run: |
+        set +e
+        ARGS=("$INPUT_REPO" "--max-lines" "$INPUT_MAX_LINES" "--max-files" "$INPUT_MAX_FILES")
+        if [ "$INPUT_NO_PRO_HINT" = "true" ]; then
+          ARGS+=("--no-pro-hint")
+        fi
+
+        if [ -n "$INPUT_DIFF_FILE" ]; then
+          ARGS+=("--diff" "$INPUT_DIFF_FILE")
+        elif [ -n "$INPUT_BASE" ]; then
+          ARGS+=("--base" "$INPUT_BASE")
+        elif [ -n "$PR_BASE_SHA" ] && git -C "$INPUT_REPO" rev-parse --verify "$PR_BASE_SHA^{commit}" >/dev/null 2>&1; then
+          ARGS+=("--base" "$PR_BASE_SHA")
+        elif [ -n "$PR_BASE_REF" ] && git -C "$INPUT_REPO" rev-parse --verify "origin/$PR_BASE_REF^{commit}" >/dev/null 2>&1; then
+          ARGS+=("--base" "origin/$PR_BASE_REF")
+        elif [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git -C "$INPUT_REPO" rev-parse --verify "$PUSH_BEFORE_SHA^{commit}" >/dev/null 2>&1; then
+          ARGS+=("--base" "$PUSH_BEFORE_SHA")
+        elif git -C "$INPUT_REPO" rev-parse --verify "HEAD~1^{commit}" >/dev/null 2>&1; then
+          ARGS+=("--base" "HEAD~1")
+        fi
+
+        python3 "${{ github.action_path }}/scripts/slopgate_lite.py" "${ARGS[@]}"
+        RC=$?
+
+        echo "exit_code=$RC" >> "$GITHUB_OUTPUT"
+        if [ "$RC" -eq 0 ]; then
+          echo "verdict=PASS" >> "$GITHUB_OUTPUT"
+          exit 0
+        elif [ "$RC" -eq 3 ]; then
+          echo "verdict=SKIPPED" >> "$GITHUB_OUTPUT"
+          exit 0
+        elif [ "$RC" -eq 1 ]; then
+          echo "verdict=FAIL" >> "$GITHUB_OUTPUT"
+          exit 1
+        else
+          echo "verdict=ERROR" >> "$GITHUB_OUTPUT"
+          exit "$RC"
+        fi

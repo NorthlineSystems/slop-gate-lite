@@ -1,0 +1,22 @@
+{
+  "name": "slop-gate-lite",
+  "version": "1.1.0",
+  "description": "Free offline pre-merge check for AI-written diffs: catches hallucinated imports, debug leftovers, truncation placeholders, and oversized diffs.",
+  "author": {
+    "name": "Northline Systems",
+    "email": "northlinesystems@proton.me",
+    "url": "https://northlinesystems.pages.dev/"
+  },
+  "homepage": "https://northlinesystems.pages.dev/slop-gate-lite",
+  "repository": "https://github.com/NorthlineSystems/slop-gate-lite",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "code-quality",
+    "pre-merge",
+    "diff-check",
+    "imports",
+    "lint",
+    "claude-code",
+    "cursor"
+  ]
+}

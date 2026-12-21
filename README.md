@@ -6,6 +6,32 @@
 
 [![tests](https://github.com/NorthlineSystems/slop-gate-lite/actions/workflows/tests.yml/badge.svg)](https://github.com/NorthlineSystems/slop-gate-lite/actions/workflows/tests.yml) ![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-1F5BFF.svg) ![License: Free Sampler](https://img.shields.io/badge/License-Free%20Sampler-1F5BFF.svg) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-1F5BFF.svg) ![Network: none](https://img.shields.io/badge/network-none-1F5BFF.svg)
 
+## Install as an Agent Skill (Claude Code, Cursor, Codex)
+
+```bash
+npx skills add NorthlineSystems/slop-gate-lite
+```
+
+## Use as a GitHub Action
+
+Add this workflow to `.github/workflows/slop-gate.yml` to check pull requests automatically on `ubuntu-latest` with zero external dependencies:
+
+```yaml
+name: Slop Gate Lite
+on: [pull_request]
+
+jobs:
+  slop-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: NorthlineSystems/slop-gate-lite@v1.1.0
+```
+
+Optional inputs: `base`, `repo`, `diff-file`, `max-lines` (default `400`), `max-files` (default `15`), `no-pro-hint`. Outputs: `verdict` (`PASS`, `FAIL`, `SKIPPED`, `ERROR`) and `exit-code`.
+
 ## What it checks
 
 | ID | Finds | Level |
@@ -113,7 +139,9 @@ The same demo diff also contains scope creep, an `as any`, an empty `catch {}`, 
 | `.slopgate.json` project config (scope, ignore, limits, disabled checks) | | ✅ |
 | Ready-made pre-commit hook, GitHub Action, agent skill (Claude Code, Codex, Cursor) | | ✅ |
 
-Pro details and purchase: see the primary link at the end of this README. To try the 4 Lite checks without installing anything, use the browser demo linked from that page.
+- **Browser demo (local, no upload):** [Try the 4 Lite checks in your browser](https://northlinesystems.pages.dev/slop-gate-demo)
+- **Single tool:** [Slop Gate Pro (€15 on Payhip)](https://payhip.com/b/D7KlX) · [Product page](https://northlinesystems.pages.dev/slop-gate?utm_source=github&utm_medium=readme&utm_campaign=slop-gate-lite)
+- **All 6 tools:** [AI Coding Safety Bundle (€49 on Payhip)](https://payhip.com/b/Tj2sz)
 
 ## How it works
 
